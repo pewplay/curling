@@ -1,0 +1,68 @@
+{
+  "$schema": "https://raw.githubusercontent.com/pewplay/pewplay/main/schema/game.schema.json",
+  "title": "Curling",
+  "description": "Slide granite stones down the ice, curl them around guards and sweep to the button against the CPU. Free curling game in your browser.",
+  "about": "Curling recreates the roaring game on a sheet of pebbled ice, with polished granite stones, coloured handles and a regulation house of blue, white and red rings. You play a match of four, six or eight ends against a CPU team.\n\nTo throw, pull back from your stone: the further you pull, the heavier the weight, and the direction of the pull sets your line. Choose an in-turn or out-turn before you release, and watch the stone curl gently as it slows down. While it travels you can hold the screen to sweep. Sweeping makes the stone run further and straighter, so you can rescue a throw that looks short.\n\nAt the end of each end, only the team with the stone closest to the button scores, one point for every stone nearer than the best opposing stone. Place guards, draw around them and knock out the CPU's best stones to win the match.",
+  "howToPlay": "Pull back from the stone to aim and set the weight, choose the turn, then release. Hold the screen while the stone is moving to sweep it further and straighter. After all stones are thrown, the team closest to the centre of the house scores.",
+  "controls": [
+    {
+      "input": "Pull back and release",
+      "action": "Aim, set weight and throw"
+    },
+    {
+      "input": "In-turn / Out-turn buttons",
+      "action": "Choose the curl"
+    },
+    {
+      "input": "Hold while moving",
+      "action": "Sweep"
+    },
+    {
+      "input": "Arrows, Q/E, Enter, Space",
+      "action": "Aim, turn, throw and sweep with keys"
+    },
+    {
+      "input": "Esc / P",
+      "action": "Pause"
+    }
+  ],
+  "tips": [
+    "Draw weight stops in the house: watch the label under your stone.",
+    "Stones curl more as they slow down, so aim slightly to the side.",
+    "Sweep a stone that looks short, but stop before it slides through the house.",
+    "With the last stone (the hammer) you have the best chance to score several points."
+  ],
+  "faq": [
+    {
+      "question": "Is Curling free to play?",
+      "answer": "Yes. Curling is free and runs in your browser, with no download or account."
+    },
+    {
+      "question": "How does scoring work?",
+      "answer": "Only one team scores in each end: the team with the stone closest to the button, getting one point for each of its stones closer than the opponent's best stone in the house."
+    },
+    {
+      "question": "What does sweeping do?",
+      "answer": "Sweeping lowers the friction in front of the stone, so it travels further and curls less."
+    }
+  ],
+  "category": "Sports",
+  "tags": [
+    "curling",
+    "winter sports",
+    "ice",
+    "sports",
+    "strategy"
+  ],
+  "author": "PewPlay",
+  "playMode": "SinglePlayer",
+  "orientation": "any",
+  "cover": "cover.jpg",
+  "screenshots": [
+    "screenshots/1.jpg",
+    "screenshots/2.jpg",
+    "screenshots/3.jpg"
+  ],
+  "added": "2026-12-01",
+  "draft": false
+}

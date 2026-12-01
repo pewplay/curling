@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Curling</title>
+  <link rel="stylesheet" href="style.css">
+  <style>:root { --bg: #0e1a26; --accent: #e5373a; }</style>
+</head>
+<body>
+  <main id="game-container">
+    <canvas id="game" aria-label="Curling game area"></canvas>
+
+    <div class="topbar">
+      <button id="pause-btn" class="icon-btn" type="button" aria-label="Pause"></button>
+      <button id="mute-btn" class="icon-btn" type="button" aria-label="Mute"></button>
+    </div>
+
+    <!-- Menu / pausa / fine partita -->
+    <div id="overlay" class="overlay">
+      <div class="overlay-content">
+        <h1 id="overlay-title"></h1>
+        <p id="overlay-text"></p>
+        <div id="overlay-choices"></div>
+        <div id="overlay-buttons"></div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Percorsi SEMPRE relativi: il gioco viene pubblicato in /<nome-repo>/play/ -->
+  <script>window.PP_INFO = {"howToPlay": "Pull back from the stone to aim and set the weight, choose the turn, then release. Hold the screen while the stone is moving to sweep it further and straighter. After all stones are thrown, the team closest to the centre of the house scores.", "controls": [{"input": "Pull back and release", "action": "Aim, set weight and throw"}, {"input": "In-turn / Out-turn buttons", "action": "Choose the curl"}, {"input": "Hold while moving", "action": "Sweep"}, {"input": "Arrows, Q/E, Enter, Space", "action": "Aim, turn, throw and sweep with keys"}, {"input": "Esc / P", "action": "Pause"}], "tips": ["Draw weight stops in the house: watch the label under your stone.", "Stones curl more as they slow down, so aim slightly to the side.", "Sweep a stone that looks short, but stop before it slides through the house.", "With the last stone (the hammer) you have the best chance to score several points."]};</script>
+  <script src="kit.js"></script>
+  <script src="art.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
