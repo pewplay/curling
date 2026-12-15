@@ -1,36 +1,113 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
+  <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0e1a26">
   <title>Curling</title>
+  <script src="ui/pewplay-theme.js"></script>
+  <link rel="stylesheet" href="ui/pewplay-ui.css">
   <link rel="stylesheet" href="style.css">
-  <style>:root { --bg: #0e1a26; --accent: #e5373a; }</style>
 </head>
 <body>
-  <main id="game-container">
-    <canvas id="game" aria-label="Curling game area"></canvas>
+  <!-- Original PewPlay curling mark: the house rings with a red-handled
+       granite stone on the button. -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <symbol id="i-curling" viewBox="0 0 100 100">
+        <rect width="100" height="100" rx="20" fill="#eef5fa"/>
+        <circle cx="50" cy="50" r="42" fill="#1f5fb8"/>
+        <circle cx="50" cy="50" r="28" fill="#f4f8fb"/>
+        <circle cx="50" cy="50" r="14" fill="#d8262e"/>
+        <circle cx="50" cy="50" r="4" fill="#f4f8fb"/>
+        <circle cx="63" cy="38" r="15" fill="#7a8088"/>
+        <circle cx="63" cy="38" r="9" fill="#d8262e"/>
+        <rect x="60.5" y="27" width="5" height="13" rx="2.5" fill="#a31a20"/>
+        <circle cx="63" cy="38" r="2.2" fill="#fff"/>
+      </symbol>
+    </defs>
+  </svg>
 
-    <div class="topbar">
-      <button id="pause-btn" class="icon-btn" type="button" aria-label="Pause"></button>
-      <button id="mute-btn" class="icon-btn" type="button" aria-label="Mute"></button>
+  <main id="app">
+    <canvas id="game" role="img" aria-label="Curling sheet seen from above. Pull back from the stone to aim and set the weight, choose the in-turn or out-turn, then release. Hold while the stone travels to sweep it further and straighter. After all stones are thrown, the team closest to the button scores."></canvas>
+    <p id="sr-status" class="sr-only" aria-live="polite"></p>
+
+    <div id="corner" class="hidden">
+      <button id="btn-pause" class="pp-iconbtn" type="button" aria-label="Pause">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1.5"/><rect x="14" y="5" width="4" height="14" rx="1.5"/></svg>
+      </button>
+      <button id="btn-sound" class="pp-iconbtn" type="button" aria-label="Sound on" aria-pressed="true">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path class="wave" d="M16 8.5a5 5 0 0 1 0 7" fill="none" stroke-width="2" stroke-linecap="round"/></svg>
+      </button>
     </div>
 
-    <!-- Menu / pausa / fine partita -->
-    <div id="overlay" class="overlay">
-      <div class="overlay-content">
-        <h1 id="overlay-title"></h1>
-        <p id="overlay-text"></p>
-        <div id="overlay-choices"></div>
-        <div id="overlay-buttons"></div>
+    <div id="turnbar" class="hidden" role="group" aria-label="Choose the turn">
+      <button id="btn-in" class="pp-btn turn-btn" type="button" aria-pressed="false">&#8634; In-turn</button>
+      <button id="btn-out" class="pp-btn turn-btn" type="button" aria-pressed="true">Out-turn &#8635;</button>
+    </div>
+
+    <section id="start" class="pp-start" aria-labelledby="start-title">
+      <div class="pp-start-inner">
+        <header class="pp-start-head">
+          <svg class="pp-icon" viewBox="0 0 100 100" aria-hidden="true"><use href="#i-curling"/></svg>
+          <div>
+            <h1 id="start-title" class="pp-start-title">Curling</h1>
+            <p class="pp-start-lead">Slide granite stones down the ice, curl them around guards and sweep to the button. Four stones each per end — only the team closest to the centre scores.</p>
+          </div>
+        </header>
+        <div class="pp-seg ends-seg" role="group" aria-label="Match length">
+          <button class="seg-btn ends" type="button" data-ends="0">4 ends — quick</button>
+          <button class="seg-btn ends" type="button" data-ends="1">6 ends — club</button>
+          <button class="seg-btn ends" type="button" data-ends="2">8 ends — championship</button>
+        </div>
+        <div class="pp-modes">
+          <article class="pp-mode">
+            <svg class="pp-mode-art" preserveAspectRatio="xMidYMid meet" viewBox="0 0 160 90" aria-hidden="true"><rect width="160" height="90" fill="#eef5fa"/><circle cx="104" cy="45" r="38" fill="#1f5fb8"/><circle cx="104" cy="45" r="25" fill="#f4f8fb"/><circle cx="104" cy="45" r="12" fill="#d8262e"/><circle cx="104" cy="45" r="3.5" fill="#f4f8fb"/><circle cx="34" cy="58" r="14" fill="#7a8088"/><circle cx="34" cy="58" r="8.5" fill="#d8262e"/><rect x="31.5" y="47" width="5" height="13" rx="2.5" fill="#a31a20"/><path d="M48 52Q74 40 96 43" fill="none" stroke="#14324f" stroke-width="2.5" stroke-dasharray="5 5"/><rect x="8" y="8" width="38" height="16" rx="8" fill="#161622"/><text x="27" y="19.5" text-anchor="middle" font-family="system-ui,sans-serif" font-size="10" font-weight="800" fill="#fff">CPU</text></svg>
+            <h2 class="pp-mode-title">vs Computer</h2>
+            <p class="pp-mode-text">A full match against the CPU team. Three levels.</p>
+            <div class="pp-seg" role="group" aria-label="Computer level">
+              <button class="seg-btn lvl" type="button" data-level="0">Club</button>
+              <button class="seg-btn lvl" type="button" data-level="1">National</button>
+              <button class="seg-btn lvl" type="button" data-level="2">Olympic</button>
+            </div>
+            <button id="btn-cpu" class="pp-btn primary" type="button">Throw</button>
+          </article>
+          <article class="pp-mode">
+            <svg class="pp-mode-art" preserveAspectRatio="xMidYMid meet" viewBox="0 0 160 90" aria-hidden="true"><rect width="160" height="90" fill="#eef5fa"/><circle cx="80" cy="45" r="38" fill="#1f5fb8"/><circle cx="80" cy="45" r="25" fill="#f4f8fb"/><circle cx="80" cy="45" r="12" fill="#d8262e"/><circle cx="80" cy="45" r="3.5" fill="#f4f8fb"/><circle cx="66" cy="34" r="13" fill="#7a8088"/><circle cx="66" cy="34" r="8" fill="#d8262e"/><circle cx="66" cy="34" r="2" fill="#fff"/><circle cx="96" cy="56" r="13" fill="#7a8088"/><circle cx="96" cy="56" r="8" fill="#f2c21b"/><rect x="92.5" y="52.5" width="7" height="7" rx="1.5" fill="#161622"/><circle cx="24" cy="76" r="9" fill="#161622"/><text x="24" y="80" text-anchor="middle" font-family="system-ui,sans-serif" font-size="11" font-weight="800" fill="#fff">1</text><rect x="122" y="67" width="18" height="18" rx="5" fill="#161622"/><text x="131" y="80" text-anchor="middle" font-family="system-ui,sans-serif" font-size="11" font-weight="800" fill="#fff">2</text></svg>
+            <h2 class="pp-mode-title">2 players</h2>
+            <p class="pp-mode-text">Alternate stones on one device, red against yellow.</p>
+            <button id="btn-duo" class="pp-btn primary" type="button">Throw</button>
+          </article>
+          <article class="pp-mode">
+            <svg class="pp-mode-art" preserveAspectRatio="xMidYMid meet" viewBox="0 0 160 90" aria-hidden="true"><rect width="160" height="90" fill="#16283c"/><circle cx="80" cy="52" r="34" fill="#1f5fb8"/><circle cx="80" cy="52" r="22" fill="#f4f8fb"/><circle cx="80" cy="52" r="11" fill="#d8262e"/><circle cx="80" cy="52" r="3" fill="#f4f8fb"/><circle cx="94" cy="42" r="12" fill="#7a8088"/><circle cx="94" cy="42" r="7.5" fill="#d8262e"/><path d="M58 16a30 30 0 0 1 44 0M66 23a18 18 0 0 1 28 0" fill="none" stroke="#a78bfa" stroke-width="3" stroke-linecap="round"/></svg>
+            <h2 class="pp-mode-title">Online</h2>
+            <p class="pp-mode-text">Play a friend with a code, or a quick match.</p>
+            <button id="btn-online" class="pp-btn primary" type="button">Play online</button>
+          </article>
+        </div>
+        <p id="record" class="pp-start-foot"></p>
+      </div>
+    </section>
+
+    <div id="overlay" class="pp-overlay hidden">
+      <div class="pp-panel" role="dialog" aria-labelledby="ov-name">
+        <div class="pp-head">
+          <svg class="pp-icon" viewBox="0 0 100 100" aria-hidden="true"><use href="#i-curling"/></svg>
+          <div id="ov-title" class="pp-eyebrow"></div>
+          <h1 id="ov-name" class="pp-title">Curling</h1>
+        </div>
+        <p id="ov-text" class="pp-text"></p>
+        <div id="actions" class="pp-actions">
+          <button id="ov-primary" class="pp-btn primary" type="button">Resume</button>
+          <button id="ov-secondary" class="pp-btn" type="button">Main menu</button>
+        </div>
       </div>
     </div>
   </main>
 
-  <!-- Percorsi SEMPRE relativi: il gioco viene pubblicato in /<nome-repo>/play/ -->
-  <script>window.PP_INFO = {"howToPlay": "Pull back from the stone to aim and set the weight, choose the turn, then release. Hold the screen while the stone is moving to sweep it further and straighter. After all stones are thrown, the team closest to the centre of the house scores.", "controls": [{"input": "Pull back and release", "action": "Aim, set weight and throw"}, {"input": "In-turn / Out-turn buttons", "action": "Choose the curl"}, {"input": "Hold while moving", "action": "Sweep"}, {"input": "Arrows, Q/E, Enter, Space", "action": "Aim, turn, throw and sweep with keys"}, {"input": "Esc / P", "action": "Pause"}], "tips": ["Draw weight stops in the house: watch the label under your stone.", "Stones curl more as they slow down, so aim slightly to the side.", "Sweep a stone that looks short, but stop before it slides through the house.", "With the last stone (the hammer) you have the best chance to score several points."]};</script>
-  <script src="kit.js"></script>
-  <script src="art.js"></script>
+  <script src="multiplayer/firebase-config.js"></script>
+  <script src="multiplayer/pewplay-mp.js"></script>
+  <script src="multiplayer/pewplay-lobby.js"></script>
   <script src="game.js"></script>
 </body>
 </html>
