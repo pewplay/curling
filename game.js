@@ -467,11 +467,60 @@
     };
   }
   function broadcast(lastThrow) { if (room) room.replaceState(snapshot(lastThrow)); }
+  /* Firebase RTDB deletes null and empty arrays/objects and stores arrays
+     as numeric-keyed objects: everything received in relay is normalized
+     on receipt (absent -> [], indices preserved). */
+  function asArray(v) {
+    if (Array.isArray(v)) return v;
+    if (v && typeof v === 'object') {
+      var out = [];
+      Object.keys(v).forEach(function (k) { if (/^\d+$/.test(k)) out[+k] = v[k]; });
+      return out;
+    }
+    return [];
+  }
+  function asPair(v) {
+    var a = asArray(v);
+    return [isFinite(a[0]) ? a[0] : 0, isFinite(a[1]) ? a[1] : 0];
+  }
+  function asStones(v) {
+    return asArray(v).filter(function (s) {
+      return s && isFinite(s.x) && isFinite(s.y) && (s.team === 0 || s.team === 1);
+    }).map(function (s) {
+      return { x: s.x, y: s.y, team: s.team, rot: isFinite(s.rot) ? s.rot : 0 };
+    });
+  }
+  function normalizeSnapshot(snap) {
+    snap.ends = isFinite(snap.ends) ? snap.ends : 4;
+    snap.end = isFinite(snap.end) ? snap.end : 1;
+    snap.score = asPair(snap.score);
+    snap.endScores = asArray(snap.endScores).map(asPair);
+    snap.hammer = snap.hammer === 0 || snap.hammer === 1 ? snap.hammer : 1;
+    snap.firstHammer = snap.firstHammer === 0 || snap.firstHammer === 1 ? snap.firstHammer : snap.hammer;
+    snap.thrown = asPair(snap.thrown);
+    snap.cur = snap.cur === 0 || snap.cur === 1 ? snap.cur : 0;
+    snap.stones = asStones(snap.stones);
+    snap.endPhase = !!snap.endPhase;
+    snap.over = !!snap.over;
+    snap.winner = snap.winner === 0 || snap.winner === 1 ? snap.winner : -1;
+    snap.counted = snap.counted ? asArray(snap.counted).filter(function (i) { return isFinite(i); }) : null;
+    var lt = snap.lastThrow;
+    if (lt && (lt.slot === 0 || lt.slot === 1) && lt.intent &&
+        isFinite(lt.intent.v) && isFinite(lt.intent.ang)) {
+      lt.key = typeof lt.key === 'string' ? lt.key : '';
+      lt.intent.spin = lt.intent.spin === -1 ? -1 : 1;
+      lt.intent.sweep = asArray(lt.intent.sweep).filter(function (r) {
+        var a = asArray(r); return isFinite(a[0]) && isFinite(a[1]);
+      }).map(function (r) { var a = asArray(r); return [a[0], a[1]]; });
+      lt.pre = asStones(lt.pre);
+    } else snap.lastThrow = null;
+    return snap;
+  }
   function validIntent(it) {
     if (!it || !isFinite(it.v) || !isFinite(it.ang)) return null;
     if (it.v < 2.0 || it.v > 4.2 || Math.abs(it.ang) > 0.12) return null;
     if (it.spin !== 1 && it.spin !== -1) return null;
-    var sweep = (it.sweep || []).slice(0, 60).filter(function (r) {
+    var sweep = asArray(it.sweep).slice(0, 60).map(asArray).filter(function (r) {
       return r && isFinite(r[0]) && isFinite(r[1]) && r[0] >= 0 && r[1] > r[0] && r[1] <= MAX_STEPS;
     }).map(function (r) { return [r[0] | 0, r[1] | 0]; });
     return { v: it.v, ang: it.ang, spin: it.spin, sweep: sweep };
@@ -505,6 +554,7 @@
     if (!snap || snap.seq <= appliedSeq) return;
     if (room && room.isHost) { appliedSeq = snap.seq; return; }
     if (G && G.phase === 'replay' && !force) { pendingSnap = snap; return; }
+    snap = normalizeSnapshot(snap);
     appliedSeq = snap.seq;
     if (!G) newMatch(snap.ends, snap.firstHammer);
     G.ends = snap.ends; G.end = snap.end; G.score = snap.score.slice();
