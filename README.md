@@ -6,7 +6,7 @@ Slide granite stones down the ice, curl them around guards and sweep to the butt
 
 ## How to play
 
-Pull back from the stone to aim and set the weight, choose the turn, then release. Hold the screen while the stone is moving to sweep it further and straighter. After all stones are thrown, the team closest to the centre of the house scores.
+Pull back from the stone to aim and set the weight, choose the in-turn or out-turn with the buttons at the bottom, then release. Hold the screen while the stone is moving to sweep it further and straighter. The big scoreboard at the top centre shows both scores, stones left and the hammer (★); mode and end sit top-left, the red button top-right toggles fullscreen, and online a mini ping sits bottom-left. After all stones are thrown, the team closest to the centre of the house scores.
 
 | Input | Action |
 |---|---|
@@ -15,6 +15,7 @@ Pull back from the stone to aim and set the weight, choose the turn, then releas
 | Hold while moving | Sweep |
 | Arrows, Q/E, Enter, Space | Aim, turn, throw and sweep with keys |
 | Esc / P | Pause |
+| Red button top-right | Fullscreen on/off |
 
 ## Run it locally
 

@@ -12,6 +12,11 @@
    the host re-simulates the guest's throw exactly and broadcasts the
    authoritative state; the rival watches a replay of the same throw.
    Every relay payload carries k: tipo.
+   Ice-club look, zero bars: mode panel top-left, big DOM scoreboard
+   top-centre (red/yellow bars, stones left, hammer star), red
+   fullscreen top-right also in the menu, mini ping bottom-left
+   online only (room.netStats, relay shown honestly), mini house
+   under the corner buttons on wide screens.
    Graphics and sounds are all drawn/synthesised in code.
    ================================================================ */
 (function () {
@@ -22,6 +27,12 @@
   var startEl = document.getElementById('start');
   var overlayEl = document.getElementById('overlay');
   var cornerEl = document.getElementById('corner');
+  var hudModeEl = document.getElementById('hud-mode');
+  var scoreboardEl = document.getElementById('scoreboard');
+  var pingEl = document.getElementById('ping');
+  var pingMsEl = document.getElementById('ping-ms');
+  var pauseBtn = document.getElementById('btn-pause');
+  var fsBtn = document.getElementById('btn-fullscreen');
   var turnbarEl = document.getElementById('turnbar');
   var recordEl = document.getElementById('record');
   var srEl = document.getElementById('sr-status');
@@ -124,7 +135,7 @@
     G = {
       end: 1, ends: ends, score: [0, 0], endScores: [], hammer: hammer, firstHammer: hammer,
       thrown: [0, 0], cur: 1 - hammer, stones: [], phase: 'aim', spin: 1, aim: null,
-      roll: null, camY: 2.2, camTarget: 2.2, msg: '', msgT: 0, msgCol: '#fff',
+      roll: null, camY: 2.2, camTarget: 2.2, msg: '', msgT: 0, msgCol: '#14324f',
       cpuT: 1.2, waitT: 0, counted: null, over: false, winner: -1, holdView: 0, fx: []
     };
     counted = false;
@@ -136,7 +147,7 @@
       ', ' + slotName(1) + ' ' + G.score[1] + '. ' + slotName(G.cur) + ' to throw, stone ' +
       (G.thrown[G.cur] + 1) + ' of ' + STONES + (G.cur === G.hammer ? ', with the hammer.' : '.'));
   }
-  function say(t, c, d) { G.msg = t; G.msgT = d || 1.6; G.msgCol = c || '#fff'; }
+  function say(t, c, d) { G.msg = t; G.msgT = d || 1.6; G.msgCol = c || '#14324f'; }
 
   /* ---------- physics (original numbers, fixed step) ---------- */
   function cloneStones(list) {
@@ -303,7 +314,7 @@
     var m = G.stones[G.stones.length - 1], hogged = false;
     if (m && m.live && m.y < HOG) { m.live = false; m.out = true; hogged = true; }
     G.stones = G.stones.filter(function (s) { return s.live; });
-    if (hogged) say('Hogged! Stone removed', '#ff9a8a');
+    if (hogged) say('Hogged! Stone removed', '#c22a20');
     if (roll.replay) { afterReplay(); return; }
     if (mode === 'online' && !room.isHost) {
       /* guest: host re-simulates and broadcasts the authoritative state */
@@ -338,9 +349,9 @@
       G.score[c.team] += c.n;
       G.hammer = 1 - c.team;
       say(slotName(c.team) + ' score' + (slotName(c.team) === 'You' ? '' : 's') + ' ' + c.n,
-        c.team === 0 ? '#ff8a8a' : '#ffe07a', 2.4);
+        c.team === 0 ? '#c22a20' : '#9a7200', 2.4);
       if (mode === 'duo' || c.team === (mode === 'online' ? mySlot : 0)) sScore(); else sLose();
-    } else say('Blank end', '#cfe8ff', 2.4);
+    } else say('Blank end', '#1f5fb8', 2.4);
     G.counted = c.list;
     G.phase = 'end'; G.endPhase = true; G.waitT = 2.6; G.camTarget = TEE;
     announce('End ' + G.end + ' complete. ' + (c.team < 0 ? 'Blank end.' :
@@ -358,7 +369,7 @@
     G.stones = []; G.thrown = [0, 0]; G.cur = 1 - G.hammer;
     G.phase = (mode === 'online' && G.cur !== mySlot) ? 'waitpeer' : 'aim';
     G.cpuT = 1.2; G.camTarget = aimCam();
-    say(G.end > G.ends ? 'Extra end!' : 'End ' + G.end, '#ffffff', 1.2);
+    say(G.end > G.ends ? 'Extra end!' : 'End ' + G.end, '#14324f', 1.2);
     announceTurn();
     syncTurnbar();
     if (mode === 'online' && room && room.isHost) broadcast(null);
@@ -535,7 +546,7 @@
       var res = simulateIntent(pre, intent, 1);   /* host re-simulates exactly */
       G.stones = res.stones;
       G.thrown[1]++;
-      if (res.hogged) say('Hogged! Stone removed', '#ff9a8a');
+      if (res.hogged) say('Hogged! Stone removed', '#c22a20');
       applyThrowResult(1);
       broadcast({ slot: 1, key: throwKey(1), intent: intent, pre: pre });
       /* watch the rival's throw, then aim / end / finish */
@@ -607,7 +618,7 @@
     lastPeerSeen = performance.now(); lastPeerBeat = 0; beatTimer = 0;
     store('played', (store('played') || 0) + 1);
     startEl.classList.add('hidden');
-    cornerEl.classList.remove('hidden');
+    showHud(true);
     hidePanel();
     newMatch(ENDS_OPT[endsIdx], 1);        /* guest has the hammer, host throws first */
     if (r.isHost) { G.phase = 'aim'; broadcast(null); }
@@ -640,6 +651,60 @@
   }
   function leaveOnline() {
     if (room) { var r = room; room = null; try { r.leave(); } catch (e) {} }
+  }
+
+  /* ---------- HUD (DOM): mode panel + big scoreboard + mini ping ---------- */
+  function showHud(on) {
+    hudModeEl.classList.toggle('hidden', !on);
+    scoreboardEl.classList.toggle('hidden', !on);
+    pauseBtn.classList.toggle('hidden', !on);
+    if (!on) pingEl.classList.add('hidden');
+  }
+  var hudSig = '';
+  function syncHud() {
+    if (!playing || !G) return;
+    var sig = [mode, level, mySlot, G.end, G.ends, G.score.join('-'), G.thrown.join('-'),
+      G.cur, G.hammer, G.phase, G.over].join('|');
+    if (sig === hudSig) return;
+    hudSig = sig;
+    document.getElementById('hud-mode-name').textContent =
+      mode === 'cpu' ? 'vs Computer · ' + LEVELS[level].label :
+      mode === 'duo' ? '2 players' : 'Online';
+    document.getElementById('hud-mode-sub').textContent = G.over ? 'Match over' :
+      'End ' + Math.min(G.end, G.ends) + ' of ' + G.ends + ' · ' + slotName(G.cur) +
+      ' to throw · stone ' + Math.min(STONES, G.thrown[G.cur] + 1) + '/' + STONES +
+      (G.cur === G.hammer ? ' · hammer' : '');
+    document.getElementById('sb-end').textContent =
+      G.end > G.ends ? 'EXTRA END' : 'END ' + G.end + ' / ' + G.ends;
+    [0, 1].forEach(function (i) {
+      document.getElementById('sb-name-' + i).textContent = slotName(i);
+      document.getElementById('sb-score-' + i).textContent = G.score[i];
+      document.getElementById('sb-hammer-' + i).textContent = G.hammer === i ? '★' : '';
+      document.getElementById('sb-side-' + i).classList.toggle('turn',
+        !G.over && G.cur === i && (G.phase === 'aim' || G.phase === 'roll' || G.phase === 'waitpeer'));
+      var dots = document.getElementById('sb-stones-' + i).children;
+      for (var d = 0; d < dots.length; d++)
+        dots[d].classList.toggle('on', d < STONES - G.thrown[i]);
+    });
+  }
+  var pingAt = 0;
+  function syncPing(now) {
+    if (!playing || mode !== 'online' || !room) { pingEl.classList.add('hidden'); return; }
+    pingEl.classList.remove('hidden');
+    if (now - pingAt < 2000 || !room.netStats) return;
+    pingAt = now;
+    try {
+      room.netStats().then(function (st) {
+        if (!playing || mode !== 'online') return;
+        if (st && st.rtt != null) {
+          pingMsEl.textContent = st.rtt + ' ms';
+          pingEl.className = st.rtt <= 100 ? '' : st.rtt <= 200 ? 'warn' : 'bad';
+        } else {
+          pingMsEl.textContent = 'relay';
+          pingEl.className = 'warn';
+        }
+      }).catch(function () { /* keep last reading */ });
+    } catch (e) { /* keep last reading */ }
   }
 
   /* ---------- drawing ---------- */
@@ -704,7 +769,7 @@
     var k = view.k, H = view.h;
     var l = w2s(ox - SW / 2, 0).x, rgt = w2s(ox + SW / 2, 0).x;
     if (rgt < -20 || l > view.w + 20) return;
-    ctx.fillStyle = '#2b4a63';
+    ctx.fillStyle = isDark() ? '#1d3a52' : '#5b84a6';
     ctx.fillRect(l - 0.175 * k, 0, 0.175 * k, H);
     ctx.fillRect(rgt, 0, 0.175 * k, H);
     ctx.save();
@@ -730,14 +795,14 @@
     line(TEE, '#2a3a4a', 0.02); line(HOG, '#d8262e', 0.1); line(BACK, '#2a3a4a', 0.02);
     line(HOG - 21.9, '#d8262e', 0.1); line(-3.0, '#2a3a4a', 0.02);
     var a = w2s(ox, -5), b = w2s(ox, BACK + 2);
-    ctx.fillStyle = 'rgba(40,58,74,.45)';
-    ctx.fillRect(a.x - 1, b.y, 2, a.y - b.y);
+    ctx.strokeStyle = 'rgba(40,58,74,.4)'; ctx.lineWidth = 2; ctx.setLineDash([10, 8]);
+    ctx.beginPath(); ctx.moveTo(a.x, b.y); ctx.lineTo(a.x, a.y); ctx.stroke(); ctx.setLineDash([]);
     var hk = w2s(ox, -0.25);
     ctx.fillStyle = '#2a2d33';
     rr(hk.x - 0.22 * k, hk.y - 0.07 * k, 0.16 * k, 0.14 * k, 2); ctx.fill();
     rr(hk.x + 0.06 * k, hk.y - 0.07 * k, 0.16 * k, 0.14 * k, 2); ctx.fill();
     ctx.restore();
-    if (!main) { ctx.fillStyle = 'rgba(14,26,38,.62)'; ctx.fillRect(l, 0, rgt - l, H); }
+    if (!main) { ctx.fillStyle = isDark() ? 'rgba(14,31,48,.55)' : 'rgba(120,160,190,.38)'; ctx.fillRect(l, 0, rgt - l, H); }
   }
   function drawStone(s, alpha) {
     var p = w2s(s.x, s.y), r = SR * view.k;
@@ -801,56 +866,40 @@
     });
   }
   function panel(x, y, w, h, fill) {
-    ctx.fillStyle = 'rgba(0,0,0,.35)';
-    rr(x, y + 3, w, h, 10); ctx.fill();
-    ctx.fillStyle = fill || '#121820';
-    rr(x, y, w, h, 10); ctx.fill();
+    ctx.fillStyle = 'rgba(20,50,79,.3)';
+    rr(x, y + 3, w, h, 8); ctx.fill();
+    ctx.fillStyle = fill || (isDark() ? 'rgba(18,38,56,.95)' : 'rgba(248,252,255,.96)');
+    rr(x, y, w, h, 8); ctx.fill();
   }
   function drawHud() {
-    var w = Math.min(232, view.w * 0.62), h = 96, x = 10, y = 10;
-    panel(x, y, w, h);
-    text('END ' + Math.min(G.end, 99) + ' / ' + G.ends, x + 14, y + 16, 11, 'rgba(255,255,255,.6)', 'left', 800);
-    if (G.end > G.ends) text('EXTRA END', x + w - 14, y + 16, 11, '#ffd23f', 'right', 800);
-    [0, 1].forEach(function (i) {
-      var yy = y + 42 + i * 30;
-      ctx.fillStyle = TEAM[i].col;
-      ctx.beginPath(); ctx.arc(x + 18, yy, 7, 0, 7); ctx.fill();
-      text(TEAM[i].mark, x + 18, yy + 0.5, 9, i === 0 ? '#ffffff' : '#161622', 'center', 900);
-      text(slotName(i), x + 32, yy, 14, '#ffffff', 'left', 800);
-      if (G.hammer === i) text('★', x + 32 + ctx.measureText(slotName(i)).width + 12, yy, 13, '#ffd23f', 'left', 900);
-      for (var s = 0; s < STONES - G.thrown[i]; s++) {
-        ctx.globalAlpha = 0.85; ctx.fillStyle = TEAM[i].col;
-        ctx.beginPath(); ctx.arc(x + w - 74 + s * 13, yy, 4.5, 0, 7); ctx.fill();
-        ctx.globalAlpha = 1;
-      }
-      text(String(G.score[i]), x + w - 14, yy, 20, '#ffd23f', 'right', 900);
-      if (!G.over && G.cur === i && (G.phase === 'aim' || G.phase === 'roll' || G.phase === 'waitpeer')) {
-        ctx.strokeStyle = 'rgba(255,210,63,.8)'; ctx.lineWidth = 2;
-        rr(x + 6, yy - 13, w - 12, 26, 8); ctx.stroke();
-      }
+    /* mini house, top right under the corner buttons (wide screens;
+       on phones the scoreboard takes that row and the camera shows
+       the real house). Light ice panel, barely rounded. */
+    if (view.w < 700 || view.h <= 420) return;
+    var R = 52;
+    var cx = view.w - R - 22, cy = 84 + R;
+    ctx.fillStyle = 'rgba(20,50,79,.28)';
+    rr(cx - R - 8, cy - R - 5, R * 2 + 16, R * 2 + 30, 8); ctx.fill();
+    ctx.fillStyle = isDark() ? 'rgba(18,38,56,.94)' : 'rgba(248,252,255,.95)';
+    rr(cx - R - 8, cy - R - 8, R * 2 + 16, R * 2 + 30, 8); ctx.fill();
+    var k = R / (HOUSE + 0.6);
+    [[1.83, '#1f5fb8'], [1.22, '#f4f8fb'], [0.61, '#d8262e'], [0.15, '#f4f8fb']].forEach(function (rc) {
+      ctx.fillStyle = rc[1];
+      ctx.beginPath(); ctx.arc(cx, cy, rc[0] * k, 0, 7); ctx.fill();
     });
-    /* mini house, top right under the corner buttons */
-    var R = view.w < 560 ? 40 : 52;
-    var cx = view.w - R - 18, cy = 66 + R;
-    if (view.h > 420) {
-      panel(cx - R - 8, cy - R - 8, R * 2 + 16, R * 2 + 30);
-      var k = R / (HOUSE + 0.6);
-      [[1.83, '#1f5fb8'], [1.22, '#f4f8fb'], [0.61, '#d8262e'], [0.15, '#f4f8fb']].forEach(function (rc) {
-        ctx.fillStyle = rc[1];
-        ctx.beginPath(); ctx.arc(cx, cy, rc[0] * k, 0, 7); ctx.fill();
-      });
-      G.stones.forEach(function (s) {
-        if (!s.live || Math.abs(s.y - TEE) > HOUSE + 0.6 || Math.abs(s.x) > HOUSE + 0.6) return;
-        ctx.fillStyle = TEAM[s.team].col;
-        ctx.beginPath(); ctx.arc(cx + s.x * k, cy - (s.y - TEE) * k, Math.max(3, SR * k * 1.15), 0, 7); ctx.fill();
-        ctx.strokeStyle = 'rgba(20,40,60,.5)'; ctx.lineWidth = 1; ctx.stroke();
-      });
-      text('HOUSE', cx, cy + R + 12, 9, 'rgba(255,255,255,.55)', 'center', 800);
-    }
+    ctx.strokeStyle = 'rgba(20,50,79,.35)'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.arc(cx, cy, 1.83 * k, 0, 7); ctx.stroke();
+    G.stones.forEach(function (s) {
+      if (!s.live || Math.abs(s.y - TEE) > HOUSE + 0.6 || Math.abs(s.x) > HOUSE + 0.6) return;
+      ctx.fillStyle = TEAM[s.team].col;
+      ctx.beginPath(); ctx.arc(cx + s.x * k, cy - (s.y - TEE) * k, Math.max(3, SR * k * 1.15), 0, 7); ctx.fill();
+      ctx.strokeStyle = 'rgba(20,40,60,.5)'; ctx.lineWidth = 1; ctx.stroke();
+    });
+    text('HOUSE', cx, cy + R + 12, 9, isDark() ? 'rgba(238,245,250,.65)' : 'rgba(20,50,79,.6)', 'center', 800);
   }
   function draw(tNow) {
     ctx.setTransform(view.dpr, 0, 0, view.dpr, 0, 0);
-    ctx.fillStyle = '#0e1a26';
+    ctx.fillStyle = isDark() ? '#0e1f30' : '#9fc3dd';
     ctx.fillRect(0, 0, view.w, view.h);
     if (!G) return;
     var pitch = SW + 0.35;
@@ -929,7 +978,7 @@
     if (G.msgT > 0 && playing) {
       ctx.globalAlpha = clamp(G.msgT * 2, 0, 1);
       panel(cx - 160, view.h * 0.42 - 26, 320, 52);
-      text(G.msg, cx, view.h * 0.42, 20, G.msgCol, 'center', 850);
+      text(G.msg, cx, view.h * 0.42, 20, isDark() && G.msgCol === '#14324f' ? '#eef5fa' : G.msgCol, 'center', 850);
       ctx.globalAlpha = 1;
     }
   }
@@ -960,7 +1009,7 @@
     store('ends', endsIdx); store('level', level);
     store('played', (store('played') || 0) + 1);
     startEl.classList.add('hidden');
-    cornerEl.classList.remove('hidden');
+    showHud(true);
     hidePanel();
     newMatch(ENDS_OPT[endsIdx], 1);   /* second team has the hammer, as in the original */
     syncTurnbar();
@@ -969,7 +1018,7 @@
     leaveOnline();
     playing = false; paused = false; timers = [];
     hidePanel();
-    cornerEl.classList.add('hidden');
+    showHud(false);
     turnbarEl.classList.add('hidden');
     startEl.classList.remove('hidden');
     updateRecord();
@@ -1036,6 +1085,7 @@
   canvas.addEventListener('pointercancel', pointerEnd);
 
   document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && fsElement()) return; /* Esc exits fullscreen, no pause */
     if (e.key === 'Escape' || e.key.toLowerCase() === 'p') {
       if (panelOpen && panelKind === 'pause') { hidePanel(); e.preventDefault(); return; }
       if (playing && !panelOpen) { pauseGame(); e.preventDefault(); }
@@ -1162,6 +1212,8 @@
       if (silent <= 9) waitingShown = false;
       if (hiddenSince && now - hiddenSince > 15000) openMenu();
     }
+    syncHud();
+    syncPing(now);
     draw(now / 1000);
   }
 
@@ -1171,7 +1223,7 @@
     mode = n === 0 ? 'cpu' : 'duo';
     playing = true; paused = false;
     startEl.classList.add('hidden');
-    cornerEl.classList.remove('hidden');
+    showHud(true);
     hidePanel();
     newMatch(6, 1);
     var st = function (team, x, y) {
@@ -1204,7 +1256,7 @@
       G.counted = counting(G.stones).list;
       G.phase = 'end'; G.waitT = 99;
       G.camY = G.camTarget = TEE;
-      say('Player 1 scores 2', '#ff8a8a', 99);
+      say('Player 1 scores 2', '#c22a20', 99);
     }
     syncTurnbar();
     draw(performance.now() / 1000);
@@ -1251,6 +1303,35 @@
       G.phase = 'aim';
     }
   };
+
+  /* fullscreen: red button in-game, also in the menu. Safari iPhone
+     has no element fullscreen: button hidden; a refused request
+     (iframe without allowfullscreen) hides it too. */
+  function fsElement() { return document.fullscreenElement || document.webkitFullscreenElement || null; }
+  function fsSupported() {
+    var el = document.documentElement;
+    return !!((document.fullscreenEnabled || document.webkitFullscreenEnabled) &&
+              (el.requestFullscreen || el.webkitRequestFullscreen));
+  }
+  function syncFs() { fsBtn.setAttribute('aria-label', fsElement() ? 'Exit fullscreen' : 'Enter fullscreen'); }
+  if (!fsSupported()) fsBtn.classList.add('hidden');
+  document.addEventListener('fullscreenchange', syncFs);
+  document.addEventListener('webkitfullscreenchange', syncFs);
+  fsBtn.addEventListener('click', function (e) {
+    e.currentTarget.blur();
+    try {
+      var pr;
+      if (fsElement()) pr = document.exitFullscreen ? document.exitFullscreen() : document.webkitExitFullscreen();
+      else {
+        var el = document.documentElement;
+        pr = el.requestFullscreen ? el.requestFullscreen() : el.webkitRequestFullscreen();
+      }
+      if (pr && pr.catch) pr.catch(function () { fsBtn.classList.add('hidden'); });
+    } catch (err) { fsBtn.classList.add('hidden'); }
+  });
+  [fsBtn, pauseBtn, soundBtn].forEach(function (b) {
+    b.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
+  });
 
   resize();
   newMatch(ENDS_OPT[endsIdx], 1);
