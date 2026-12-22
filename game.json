@@ -1,9 +1,10 @@
 {
   "$schema": "https://raw.githubusercontent.com/pewplay/pewplay/main/schema/game.schema.json",
   "title": "Curling",
-  "description": "Slide granite stones down the ice, curl them around guards and sweep to the button vs computer, a friend, or online. Free curling game in your browser.",
+  "seoTitle": "Curling: Free 2 Player Curling Game Online",
+  "description": "Curling is a free online ice sports game: slide granite stones, sweep them toward the button and outplay the computer or a friend over several ends.",
   "about": "Curling recreates the roaring game on a sheet of pebbled ice, with polished granite stones, coloured handles and a regulation house of blue, white and red rings. You play a match of four, six or eight ends, four stones each per end.\n\nTo throw, pull back from your stone: the further you pull, the heavier the weight, and the direction of the pull sets your line. Choose an in-turn or out-turn before you release, and watch the stone curl gently as it slows down. While it travels you can hold the screen to sweep. Sweeping makes the stone run further and straighter, so you can rescue a throw that looks short.\n\nAt the end of each end, only the team with the stone closest to the button scores, one point for every stone nearer than the best opposing stone. Place guards, draw around them and knock out the best opposing stones to win the match.\n\nPlay against the computer at three levels, share one device with a friend, or play online with a code or a quick match.",
-  "howToPlay": "Pull back from the stone to aim and set the weight, choose the in-turn or out-turn with the buttons at the bottom, then release. Hold the screen while the stone is moving to sweep it further and straighter. The big scoreboard at the top centre shows both scores, the stones each team has left and the hammer (★); the mode and end sit top-left, and the red button top-right toggles fullscreen. Online, a mini ping sits bottom-left. After all stones are thrown, the team closest to the centre of the house scores.",
+  "howToPlay": "In Curling, you slide stones toward the house and try to finish closer to the button than your opponent. Pull back from your stone to aim and set the weight, choose an in-turn or out-turn, then release. A longer pull gives a heavier throw. While the stone moves, hold the screen to sweep, which makes it run further and straighter.\n\nA match lasts four, six or eight ends, with four stones per team in each end. Only the team with the closest stone scores, earning one point for every stone nearer than the best opposing stone. Use guards, draws and takeouts to win the match. Play the computer at three levels, a friend on the same device, or online with a code or quick match.",
   "controls": [
     {
       "input": "Pull back and release",
@@ -38,6 +39,10 @@
   ],
   "faq": [
     {
+      "question": "How do you throw a stone in Curling?",
+      "answer": "Pull back from the stone to set direction and power, select the in-turn or out-turn, and let go. Hold while it travels if you want to sweep it further."
+    },
+    {
       "question": "Is Curling free to play?",
       "answer": "Yes. Curling is free and runs in your browser, with no download or account."
     },
@@ -55,7 +60,7 @@
     },
     {
       "question": "Does it work on phones and tablets?",
-      "answer": "Yes. Pull back with your finger to throw and hold to sweep; the ice fills portrait and landscape screens with no bars, the in-turn/out-turn buttons stay at the bottom, and the red button top-right is fullscreen."
+      "answer": "Yes. Pull back with your finger to throw and hold to sweep; the ice fills portrait and landscape screens, and the in-turn/out-turn buttons stay at the bottom."
     }
   ],
   "category": "Sports",
